@@ -8,7 +8,7 @@ use crate::{
         analytics, api_keys, audio, auth, batches, byok, chat, credits, decisions, discovery,
         embeddings, external_users, files, generation, guardrail_policies, guardrails, images,
         messages, models, observability, organization, presets, private_providers, rerank,
-        responses, scim, tools, vault, videos, workspaces,
+        responses, routing, scim, tools, vault, videos, workspaces,
     },
     error::OpenRouterError,
     strip_option_vec_setter,
@@ -298,6 +298,28 @@ impl BatchesClient<'_> {
         )
         .await
     }
+    /// Ask the provider to cancel a running batch. The returned status can still be `in_progress`.
+    pub async fn cancel(&self, batch_id: &str) -> Result<batches::Batch, OpenRouterError> {
+        batches::cancel_with_client(
+            &self.client.request_context(self.client.require_api_key()?),
+            batch_id,
+        )
+        .await
+    }
+
+    /// Fetch a cursor-paginated page of results for a finished batch (`GET /batches/{id}/results`).
+    pub async fn get_results(
+        &self,
+        batch_id: &str,
+        params: Option<&batches::BatchResultsParams>,
+    ) -> Result<batches::BatchResultsPageResponse, OpenRouterError> {
+        batches::get_results_with_client(
+            &self.client.request_context(self.client.require_api_key()?),
+            batch_id,
+            params,
+        )
+        .await
+    }
     pub async fn delete(
         &self,
         batch_id: &str,
@@ -428,6 +450,18 @@ pub struct DecisionsClient<'a> {
 }
 
 impl DecisionsClient<'_> {
+    /// Stable POST /decisions. The original create method targets the alpha route.
+    pub async fn create_v1(
+        &self,
+        request: &decisions::DecisionsRequest,
+    ) -> Result<decisions::DecisionsResponse, OpenRouterError> {
+        decisions::create_v1(
+            &self.client.request_context(self.client.require_api_key()?),
+            request,
+        )
+        .await
+    }
+
     pub async fn create(
         &self,
         request: &decisions::DecisionsRequest,
@@ -602,6 +636,20 @@ pub struct RerankClient<'a> {
 }
 
 impl<'a> RerankClient<'a> {
+    /// List rerank models, optionally paginated.
+    pub async fn list_models(
+        &self,
+        pagination: Option<PaginationOptions>,
+    ) -> Result<Vec<models::Model>, OpenRouterError> {
+        rerank::list_models_with_client(
+            &self
+                .client
+                .request_context(self.client.api_key.as_deref().unwrap_or_default()),
+            pagination,
+        )
+        .await
+    }
+
     /// Create a rerank result set (`POST /rerank`).
     pub async fn create(
         &self,
@@ -644,6 +692,44 @@ pub struct SpeechClient<'a> {
 }
 
 impl<'a> SpeechClient<'a> {
+    /// Submit a job for signed URL delivery (POST /audio/speech/jobs).
+    pub async fn create_job(
+        &self,
+        request: &audio::SpeechRequest,
+    ) -> Result<audio::SpeechGenerationJobResponse, OpenRouterError> {
+        crate::api::jobs::submit(
+            &self.client.request_context(self.client.require_api_key()?),
+            "audio/speech/jobs",
+            request,
+        )
+        .await
+    }
+
+    /// Poll using the regional URL returned by create_job.
+    pub async fn poll_job(
+        &self,
+        job: &audio::SpeechGenerationJobResponse,
+    ) -> Result<audio::SpeechGenerationJobResponse, OpenRouterError> {
+        crate::api::jobs::poll(
+            &self.client.request_context(self.client.require_api_key()?),
+            &job.polling_url,
+        )
+        .await
+    }
+
+    /// Look up an ID on the configured host. Prefer poll_job for submitted jobs.
+    pub async fn get_job(
+        &self,
+        id: &str,
+    ) -> Result<audio::SpeechGenerationJobResponse, OpenRouterError> {
+        crate::api::jobs::get(
+            &self.client.request_context(self.client.require_api_key()?),
+            "audio/speech/jobs",
+            id,
+        )
+        .await
+    }
+
     /// List models in the public text-to-speech catalog.
     pub async fn list_models(&self) -> Result<Vec<audio::SpeechModel>, OpenRouterError> {
         audio::list_speech_models(&self.client.request_context("")).await
@@ -666,6 +752,30 @@ impl<'a> SpeechClient<'a> {
         )
         .await
     }
+
+    /// Stream speech as SSE events (`POST /audio/speech`).
+    pub async fn create_stream(
+        &self,
+        request: &audio::SpeechRequest,
+    ) -> Result<audio::SpeechEventStream, OpenRouterError> {
+        audio::stream_speech_with_client(
+            &self.client.request_context(self.client.require_api_key()?),
+            request,
+        )
+        .await
+    }
+
+    /// Create speech and parse audio, signed URLs, inline timings or separated tracks.
+    pub async fn create_with_delivery(
+        &self,
+        request: &audio::SpeechRequest,
+    ) -> Result<audio::SpeechOutput, OpenRouterError> {
+        audio::create_speech_with_delivery_with_client(
+            &self.client.request_context(self.client.require_api_key()?),
+            request,
+        )
+        .await
+    }
 }
 
 #[deprecated(note = "use SpeechClient")]
@@ -678,6 +788,26 @@ pub struct TranscriptionsClient<'a> {
 }
 
 impl<'a> TranscriptionsClient<'a> {
+    /// List models in the public transcription catalog.
+    pub async fn list_models(&self) -> Result<Vec<audio::TranscriptionModel>, OpenRouterError> {
+        audio::list_audio_models(&self.client.request_context(""), audio::TRANSCRIPTIONS_PATH).await
+    }
+
+    /// Get one transcription model with its endpoint capabilities.
+    pub async fn get_model(
+        &self,
+        author: &str,
+        slug: &str,
+    ) -> Result<audio::TranscriptionModel, OpenRouterError> {
+        audio::get_audio_model(
+            &self.client.request_context(""),
+            audio::TRANSCRIPTIONS_PATH,
+            author,
+            slug,
+        )
+        .await
+    }
+
     /// Create an audio transcription (`POST /audio/transcriptions`).
     pub async fn create(
         &self,
@@ -698,6 +828,44 @@ pub struct ImagesClient<'a> {
 }
 
 impl<'a> ImagesClient<'a> {
+    /// Submit a job for signed URL delivery (POST /images/jobs).
+    pub async fn create_job(
+        &self,
+        request: &images::ImageGenerationRequest,
+    ) -> Result<images::ImageGenerationJobResponse, OpenRouterError> {
+        crate::api::jobs::submit(
+            &self.client.request_context(self.client.require_api_key()?),
+            "images/jobs",
+            &request.stream(false),
+        )
+        .await
+    }
+
+    /// Poll using the regional URL returned by create_job.
+    pub async fn poll_job(
+        &self,
+        job: &images::ImageGenerationJobResponse,
+    ) -> Result<images::ImageGenerationJobResponse, OpenRouterError> {
+        crate::api::jobs::poll(
+            &self.client.request_context(self.client.require_api_key()?),
+            &job.polling_url,
+        )
+        .await
+    }
+
+    /// Look up an ID on the configured host. Prefer poll_job for submitted jobs.
+    pub async fn get_job(
+        &self,
+        id: &str,
+    ) -> Result<images::ImageGenerationJobResponse, OpenRouterError> {
+        crate::api::jobs::get(
+            &self.client.request_context(self.client.require_api_key()?),
+            "images/jobs",
+            id,
+        )
+        .await
+    }
+
     /// Submit an image generation request (`POST /images`).
     pub async fn create(
         &self,
@@ -809,6 +977,14 @@ pub struct FilesClient<'a> {
 }
 
 impl<'a> FilesClient<'a> {
+    /// Account storage cap and per-workspace usage.
+    pub async fn usage(
+        &self,
+        workspace_id: Option<&str>,
+    ) -> Result<files::FileUsage, OpenRouterError> {
+        files::usage(&self.client.request_context(self.api_key()?), workspace_id).await
+    }
+
     /// POST `/containers/{}/files/{}/promote`.
     pub async fn promote_container_file(
         &self,
@@ -1279,6 +1455,53 @@ pub struct ManagementClient<'a> {
 }
 
 impl<'a> ManagementClient<'a> {
+    /// Delete enterprise workspace routing configuration (private beta).
+    pub async fn delete_provider_routing_config(
+        &self,
+        workspace_id: &str,
+        updated_at: Option<&str>,
+    ) -> Result<routing::DeleteProviderRoutingConfigResponse, OpenRouterError> {
+        routing::delete(
+            &self.client.request_context(self.management_key()?),
+            workspace_id,
+            updated_at,
+        )
+        .await
+    }
+
+    /// Update enterprise workspace routing configuration (private beta).
+    pub async fn update_provider_routing_config(
+        &self,
+        workspace_id: &str,
+        patch: &routing::UpdateProviderRoutingConfigRequest,
+    ) -> Result<routing::ProviderRoutingConfig, OpenRouterError> {
+        routing::update(
+            &self.client.request_context(self.management_key()?),
+            workspace_id,
+            patch,
+        )
+        .await
+    }
+
+    /// Get enterprise workspace routing configuration (private beta).
+    pub async fn get_provider_routing_config(
+        &self,
+        workspace_id: &str,
+    ) -> Result<routing::ProviderRoutingConfig, OpenRouterError> {
+        routing::get(
+            &self.client.request_context(self.management_key()?),
+            workspace_id,
+        )
+        .await
+    }
+
+    /// List enterprise workspace routing configuration (private beta).
+    pub async fn list_provider_routing_configs(
+        &self,
+    ) -> Result<Vec<routing::ProviderRoutingConfig>, OpenRouterError> {
+        routing::list(&self.client.request_context(self.management_key()?)).await
+    }
+
     /// Create an API key with external identity and workspace options.
     pub async fn create_api_key_with_options(
         &self,
@@ -1491,6 +1714,40 @@ impl<'a> ManagementClient<'a> {
     }
 
     /// List SCIM group mappings (`GET /scim/group-mappings`).
+    /// List SCIM organization role mappings and whether mapping is enabled.
+    pub async fn list_scim_organization_role_mappings(
+        &self,
+    ) -> Result<scim::ListScimOrganizationRoleMappingsResponse, OpenRouterError> {
+        scim::list_scim_organization_role_mappings_with_client(
+            &self.client.request_context(self.management_key()?),
+        )
+        .await
+    }
+
+    /// Map a SCIM group to an organization role for subsequent syncs.
+    pub async fn create_scim_organization_role_mapping(
+        &self,
+        request: &scim::CreateScimOrganizationRoleMappingRequest,
+    ) -> Result<scim::ScimOrganizationRoleMapping, OpenRouterError> {
+        scim::create_scim_organization_role_mapping_with_client(
+            &self.client.request_context(self.management_key()?),
+            request,
+        )
+        .await
+    }
+
+    /// Delete a SCIM organization role mapping.
+    pub async fn delete_scim_organization_role_mapping(
+        &self,
+        id: &str,
+    ) -> Result<bool, OpenRouterError> {
+        scim::delete_scim_organization_role_mapping_with_client(
+            &self.client.request_context(self.management_key()?),
+            id,
+        )
+        .await
+    }
+
     pub async fn list_scim_group_mappings(
         &self,
         pagination: Option<PaginationOptions>,
@@ -1771,7 +2028,7 @@ impl<'a> ManagementClient<'a> {
         .await
     }
 
-    /// List API keys with expired-key and workspace filters.
+    /// List API keys with expired-key, workspace, and creator filters.
     pub async fn list_api_keys_with_params(
         &self,
         params: &api_keys::ListApiKeysParams,
@@ -1894,20 +2151,20 @@ impl<'a> ManagementClient<'a> {
     }
 
     /// Start an agent credit purchase (`POST /credits/purchases`).
-    /// Reuse the same key and body for a paid retry. Pass the complete MPP
-    /// `Payment ...` credential or the encoded x402 signature for the request protocol.
-    /// For x402, save the challenge's purchase URL before paying.
+    ///
+    /// Purchases use the Machine Payments Protocol (MPP). Send the first request
+    /// with `payment_credential: None`, pay one `WWW-Authenticate: Payment ...`
+    /// challenge from the `402` response, and retry with the same body,
+    /// `idempotency_key`, and signed `Payment ...` credential. Optional x402
+    /// compatibility fields remain available on the request/outcome types.
     ///
     /// ```no_run
     /// # use openrouter_rs::{OpenRouterClient, api::credits::{CreateCreditPurchaseRequest, CreditPurchaseOutcome}, error::OpenRouterError};
     /// # async fn quote(client: &OpenRouterClient, idempotency_key: &str) -> Result<(), OpenRouterError> {
-    /// let request = CreateCreditPurchaseRequest::builder()
-    ///     .credit_amount_usd("10.00")
-    ///     .protocol("x402")
-    ///     .build()?;
+    /// let request = CreateCreditPurchaseRequest::new("10.00");
     /// let quote = client.management().create_credit_purchase(&request, idempotency_key, None).await?;
-    /// if let CreditPurchaseOutcome::PaymentRequired { payment_required, location, .. } = quote {
-    ///     // Save the location before signing the challenge held in payment_required.
+    /// if let CreditPurchaseOutcome::PaymentRequired { challenges, .. } = quote {
+    ///     // Pay one challenge from `challenges` and retry with the same idempotency key.
     /// }
     /// # Ok(()) }
     /// ```
@@ -2361,6 +2618,138 @@ impl<'a> ManagementClient<'a> {
         guardrail_policies::delete_account_guardrail_policy_with_client(
             &self.client.request_context(self.management_key()?),
             id,
+        )
+        .await
+    }
+
+    /// List workspace capacity policies.
+    pub async fn list_capacity_policies(
+        &self,
+        workspace_id: &str,
+        pagination: Option<PaginationOptions>,
+    ) -> Result<guardrail_policies::GuardrailCapacityPolicyList, OpenRouterError> {
+        guardrail_policies::list_capacity_policies_with_client(
+            &self.client.request_context(self.management_key()?),
+            workspace_id,
+            pagination,
+        )
+        .await
+    }
+
+    /// Get a workspace capacity policy and its assignments.
+    pub async fn get_capacity_policy(
+        &self,
+        id: &str,
+        workspace_id: &str,
+    ) -> Result<guardrail_policies::GuardrailCapacityPolicyDetail, OpenRouterError> {
+        guardrail_policies::get_capacity_policy_with_client(
+            &self.client.request_context(self.management_key()?),
+            id,
+            workspace_id,
+        )
+        .await
+    }
+
+    /// Create a workspace capacity policy.
+    pub async fn create_capacity_policy(
+        &self,
+        request: &guardrail_policies::CreateGuardrailCapacityPolicyRequest,
+    ) -> Result<guardrail_policies::GuardrailCapacityPolicy, OpenRouterError> {
+        guardrail_policies::create_capacity_policy_with_client(
+            &self.client.request_context(self.management_key()?),
+            request,
+        )
+        .await
+    }
+
+    /// Replace a workspace capacity policy.
+    pub async fn update_capacity_policy(
+        &self,
+        id: &str,
+        request: &guardrail_policies::UpdateGuardrailCapacityPolicyRequest,
+    ) -> Result<guardrail_policies::GuardrailCapacityPolicy, OpenRouterError> {
+        guardrail_policies::update_capacity_policy_with_client(
+            &self.client.request_context(self.management_key()?),
+            id,
+            request,
+        )
+        .await
+    }
+
+    /// Delete a workspace capacity policy.
+    pub async fn delete_capacity_policy(
+        &self,
+        id: &str,
+        workspace_id: &str,
+    ) -> Result<bool, OpenRouterError> {
+        guardrail_policies::delete_capacity_policy_with_client(
+            &self.client.request_context(self.management_key()?),
+            id,
+            workspace_id,
+        )
+        .await
+    }
+
+    /// List guardrail assignments for SCIM group mappings.
+    pub async fn list_scim_group_policy_assignments(
+        &self,
+    ) -> Result<Vec<guardrail_policies::ScimGroupPolicyAssignment>, OpenRouterError> {
+        guardrail_policies::list_scim_group_policy_assignments_with_client(
+            &self.client.request_context(self.management_key()?),
+        )
+        .await
+    }
+
+    /// Get the policies assigned to one SCIM group mapping.
+    pub async fn get_scim_group_policy_assignment(
+        &self,
+        mapping_id: &str,
+    ) -> Result<guardrail_policies::ScimGroupPolicyAssignment, OpenRouterError> {
+        guardrail_policies::get_scim_group_policy_assignment_with_client(
+            &self.client.request_context(self.management_key()?),
+            mapping_id,
+        )
+        .await
+    }
+
+    /// Attach or detach policies from a SCIM group mapping.
+    pub async fn update_scim_group_policy_assignment(
+        &self,
+        mapping_id: &str,
+        request: &guardrail_policies::UpdateScimGroupPolicyAssignmentRequest,
+    ) -> Result<guardrail_policies::ScimGroupPolicyAssignment, OpenRouterError> {
+        guardrail_policies::update_scim_group_policy_assignment_with_client(
+            &self.client.request_context(self.management_key()?),
+            mapping_id,
+            request,
+        )
+        .await
+    }
+
+    /// List members opted out of policy assignments from a SCIM group mapping.
+    pub async fn list_scim_group_policy_opt_outs(
+        &self,
+        mapping_id: &str,
+    ) -> Result<Vec<guardrail_policies::ScimGroupPolicyOptOut>, OpenRouterError> {
+        guardrail_policies::list_scim_group_policy_opt_outs_with_client(
+            &self.client.request_context(self.management_key()?),
+            mapping_id,
+        )
+        .await
+    }
+
+    /// Remove a member’s opt-out from one policy type on a SCIM group mapping.
+    pub async fn delete_scim_group_policy_opt_out(
+        &self,
+        mapping_id: &str,
+        user_id: &str,
+        policy_type: guardrail_policies::GuardrailPolicyType,
+    ) -> Result<bool, OpenRouterError> {
+        guardrail_policies::delete_scim_group_policy_opt_out_with_client(
+            &self.client.request_context(self.management_key()?),
+            mapping_id,
+            user_id,
+            policy_type,
         )
         .await
     }

@@ -7,6 +7,46 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.28.0] - 2026-12-15
+
+### Added
+
+- Submit speech and image jobs with `create_job` and follow their regional polling URLs with `poll_job(&job)`.
+- Query file storage usage and call stable Decisions with assets and a reference date.
+- Manage enterprise provider routing configurations with a management key, including conditional updates and deletes.
+- Support workspace resource indicators for OAuth exchange, named guardrail filters, video quality and fallback controls, experimental reasoning settings, and per-request inference costs.
+
+## [0.27.0] - 2026-12-08
+
+### Added
+
+- Batch cancellation, public transcription model discovery, and paginated rerank model discovery.
+- Management-key operations for workspace capacity policies, SCIM group policy assignments and opt-outs, and SCIM organization role mappings. Existing budget, model-availability, and moderation policy creation can move existing assignments.
+- API key tags on create, list, get, and update, plus tag filters and analytics tag-key grouping.
+- Speech video references, word and character timings, track separation, and SSE delivery. Messages supports MCP server configuration and MCP tool blocks in conversation history.
+- TEE routing preferences, image-only generation requests, video task selection, model modality and open weight metadata, generation billed duration, and organization-member external IDs.
+
+### Security
+
+- Require `serde_json` 1.0.157 or later for RUSTSEC-2026-0649 and RUSTSEC-2026-0650.
+
+### Removed
+
+- `ExternalApiKeyIdentity::api_key`, which upstream removed from API key creation. Use `ExternalApiKeyIdentity::new(user)`.
+
+## [0.26.1] - 2026-12-01
+
+### Added
+- `client.batches().get_results(...)` with `BatchResultsParams` and `BatchResultsPageResponse` for paginated batch result retrieval (`GET /batches/{id}/results`).
+- `is_exclusive` on `ByokKey`, `CreateByokKeyRequest`, and `UpdateByokKeyRequest`.
+- `allow_provisional_providers` and `allow_safety_retention_openai` on `Guardrail`, `CreateGuardrailRequest`, `UpdateGuardrailRequest` (with `clear_*` support), and `GuardrailModelAvailabilityPolicyConfig`.
+- `creator_user_id` filter on `ListApiKeysParams` (`GET /keys`).
+- `SpeechResponseFormat::Wav`, `SpeechRequest::output_delivery` (`SpeechOutputDelivery`), `SpeechOutput`, `SpeechUrlResponse`, and `client.audio().speech().create_with_delivery(...)` for `POST /audio/speech` signed-URL or binary delivery.
+- `ResponsesRequest::context_management` with `ResponsesContextManagement` (also available via `POST /presets/{slug}/responses`).
+
+### Changed
+- Aligned OpenAPI baseline and credit purchase docs with the 2026-12-01 upstream specification (MPP as canonical flow, retaining optional x402 compatibility fields non-breakingly); confirmed flexible surfaces already cover speech output `languages`, Responses `OutputItemToolSearchCall`, Batch `/v1/images/generations` payloads, and `503` credit purchase recovery metadata (`error.metadata.purchase_id`).
+
 ## [0.26.0] - 2026-11-24
 
 ### Fixed

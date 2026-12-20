@@ -1,6 +1,7 @@
 use std::collections::HashMap;
 
 use derive_builder::Builder;
+use futures_util::{StreamExt, stream::BoxStream};
 use http::StatusCode;
 
 use crate::transport::HttpClient;
@@ -11,11 +12,14 @@ use crate::{
     api::chat::TraceOptions,
     error::OpenRouterError,
     strip_option_vec_setter,
-    transport::{request as transport_request, response as transport_response},
+    transport::{
+        request as transport_request, response as transport_response, sse::response_lines,
+    },
+    utils::parse_sse_frames,
 };
 
 const OFFICIAL_SPEECH_PATH: &str = "/audio/speech";
-const TRANSCRIPTIONS_PATH: &str = "/audio/transcriptions";
+pub(crate) const TRANSCRIPTIONS_PATH: &str = "/audio/transcriptions";
 const LEGACY_TTS_PATH: &str = "/tts";
 
 /// Speech model capabilities, aggregated across its serving endpoints.
@@ -53,10 +57,17 @@ pub struct SpeechModality {
 pub(crate) async fn list_speech_models(
     ctx: &RequestContext<'_>,
 ) -> Result<Vec<SpeechModel>, OpenRouterError> {
-    let url = format!("{}/audio/speech/models", ctx.base_url);
+    list_audio_models(ctx, OFFICIAL_SPEECH_PATH).await
+}
+
+pub(crate) async fn list_audio_models(
+    ctx: &RequestContext<'_>,
+    path: &str,
+) -> Result<Vec<SpeechModel>, OpenRouterError> {
+    let url = format!("{}{path}/models", ctx.base_url);
     let models: crate::types::ApiResponse<Vec<SpeechModel>> = transport_response::send_json(
         transport_request::get(ctx.http_client, &url),
-        "speech model list",
+        "audio model list",
     )
     .await?;
     Ok(models.data)
@@ -67,26 +78,139 @@ pub(crate) async fn get_speech_model(
     author: &str,
     slug: &str,
 ) -> Result<SpeechModel, OpenRouterError> {
-    let url = format!(
-        "{}/audio/speech/models/{}/{}",
-        ctx.base_url,
-        urlencoding::encode(author),
-        urlencoding::encode(slug)
-    );
-    transport_response::send_json(
-        transport_request::get(ctx.http_client, &url),
-        "speech model",
-    )
-    .await
+    get_audio_model(ctx, OFFICIAL_SPEECH_PATH, author, slug).await
 }
+
+pub(crate) async fn get_audio_model(
+    ctx: &RequestContext<'_>,
+    path: &str,
+    author: &str,
+    slug: &str,
+) -> Result<SpeechModel, OpenRouterError> {
+    let author = crate::utils::encoded_path_segment(author)?;
+    let slug = crate::utils::encoded_path_segment(slug)?;
+    let url = format!("{}{path}/models/{author}/{slug}", ctx.base_url);
+    transport_response::send_json(transport_request::get(ctx.http_client, &url), "audio model")
+        .await
+}
+
+/// A model in the public transcription catalog.
+pub type TranscriptionModel = SpeechModel;
 
 /// Supported audio output formats for `POST /audio/speech`.
 #[non_exhaustive]
-#[derive(Serialize, Deserialize, Debug, Clone)]
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
 pub enum SpeechResponseFormat {
     Mp3,
     Pcm,
+    Wav,
+}
+
+/// Output delivery mode for `POST /audio/speech`.
+#[non_exhaustive]
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum SpeechOutputDelivery {
+    Stream,
+    Url,
+}
+
+/// Inline framing for speech audio.
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+#[non_exhaustive]
+pub enum SpeechStreamFormat {
+    Audio,
+    Sse,
+}
+
+/// Granularity of timestamps returned with synthesized speech.
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+#[non_exhaustive]
+pub enum SpeechTimestampGranularity {
+    Word,
+    Character,
+}
+
+/// One timed unit of synthesized speech.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct SpeechTimestamp {
+    pub text: String,
+    pub start: f64,
+    pub end: f64,
+}
+
+/// Inline audio and alignment returned when timestamps are requested.
+#[derive(Deserialize, Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct SpeechTimedAudio {
+    pub audio: String,
+    pub media_type: String,
+    pub words: Option<Vec<SpeechTimestamp>>,
+    pub characters: Option<Vec<SpeechTimestamp>>,
+}
+
+#[derive(Deserialize, Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct SpeechSeparatedTracks {
+    pub tracks: Vec<SpeechAudioTrack>,
+}
+
+/// One separated track, with either base64 audio or a signed URL.
+#[derive(Deserialize, Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct SpeechAudioTrack {
+    #[serde(rename = "type")]
+    pub track_type: String,
+    pub description: Option<String>,
+    pub media_type: String,
+    pub audio: Option<String>,
+    pub url: Option<String>,
+    pub expires_at: Option<u64>,
+}
+
+/// A raw speech SSE event, including any mid-stream error event from the server.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct SpeechStreamEvent {
+    pub event: Option<String>,
+    pub data: serde_json::Value,
+}
+
+/// Speech SSE events and the effective media type of the audio deltas.
+#[non_exhaustive]
+pub struct SpeechEventStream {
+    pub audio_media_type: Option<String>,
+    pub events: BoxStream<'static, Result<SpeechStreamEvent, OpenRouterError>>,
+}
+
+/// Signed URL payload returned by `POST /audio/speech` when `output_delivery` is `"url"`.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct SpeechUrlResponse {
+    pub url: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub expires_at: Option<serde_json::Value>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub media_type: Option<String>,
+    #[serde(flatten)]
+    pub extra: HashMap<String, serde_json::Value>,
+}
+
+/// Response returned by delivery-aware speech generation (`POST /audio/speech`).
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub enum SpeechOutput {
+    Bytes {
+        data: Vec<u8>,
+        content_type: Option<String>,
+    },
+    Url(SpeechUrlResponse),
+    TimedAudio(SpeechTimedAudio),
+    SeparatedTracks(SpeechSeparatedTracks),
 }
 
 /// Provider-specific passthrough options for speech requests.
@@ -181,6 +305,18 @@ pub struct SpeechRequest {
     pub response_format: Option<SpeechResponseFormat>,
     #[builder(setter(strip_option), default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub output_delivery: Option<SpeechOutputDelivery>,
+    #[builder(setter(strip_option), default)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub stream_format: Option<SpeechStreamFormat>,
+    #[builder(setter(strip_option), default)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub separate_tracks: Option<bool>,
+    #[builder(setter(custom), default)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub timestamp_granularities: Option<Vec<SpeechTimestampGranularity>>,
+    #[builder(setter(strip_option), default)]
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub speed: Option<f64>,
     /// Audio, transcript, or image references for voice cloning/design.
     /// Provider reference limits and capabilities are validated by the server.
@@ -206,6 +342,7 @@ impl SpeechRequest {
 
 impl SpeechRequestBuilder {
     strip_option_vec_setter!(input_references, SpeechInputReference);
+    strip_option_vec_setter!(timestamp_granularities, SpeechTimestampGranularity);
 }
 
 /// Base64-encoded reference audio for stateless voice cloning.
@@ -244,6 +381,9 @@ pub enum SpeechInputReference {
     /// Image reference for voice design.
     #[serde(rename = "image_url")]
     ImageUrl { image_url: SpeechInputImage },
+    /// Video reference for audio generation.
+    #[serde(rename = "video_url")]
+    VideoUrl { video_url: SpeechInputVideo },
     /// Transcript of the voice sample.
     #[serde(rename = "text")]
     Text { text: String },
@@ -277,6 +417,12 @@ impl SpeechInputReference {
         }
     }
 
+    pub fn video(url: impl Into<String>) -> Self {
+        Self::VideoUrl {
+            video_url: SpeechInputVideo { url: url.into() },
+        }
+    }
+
     /// Build a `text` transcript reference part.
     pub fn text(text: impl Into<String>) -> Self {
         Self::Text { text: text.into() }
@@ -286,6 +432,12 @@ impl SpeechInputReference {
 #[derive(Serialize, Deserialize, Debug, Clone)]
 #[non_exhaustive]
 pub struct SpeechInputImage {
+    pub url: String,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone)]
+#[non_exhaustive]
+pub struct SpeechInputVideo {
     pub url: String,
 }
 
@@ -501,6 +653,93 @@ pub(crate) async fn create_speech_with_client(
     ctx: &RequestContext<'_>,
     request: &SpeechRequest,
 ) -> Result<Vec<u8>, OpenRouterError> {
+    Ok(send_speech_with_legacy_fallback(ctx, request)
+        .await?
+        .into_vec()
+        .await?)
+}
+
+pub(crate) async fn create_speech_with_delivery_with_client(
+    ctx: &RequestContext<'_>,
+    request: &SpeechRequest,
+) -> Result<SpeechOutput, OpenRouterError> {
+    let response = send_speech_with_legacy_fallback(ctx, request).await?;
+    let content_type = response
+        .headers()
+        .get(http::header::CONTENT_TYPE)
+        .and_then(|value| value.to_str().ok())
+        .map(str::to_owned);
+    let is_json = content_type.as_deref().is_some_and(|value| {
+        value
+            .split(';')
+            .next()
+            .is_some_and(|mime| mime.trim().eq_ignore_ascii_case("application/json"))
+    });
+    if is_json {
+        #[derive(Deserialize)]
+        #[serde(untagged)]
+        enum SpeechJson {
+            Tracks(SpeechSeparatedTracks),
+            Timed(SpeechTimedAudio),
+            Url(SpeechUrlResponse),
+        }
+
+        let payload =
+            transport_response::parse_json_response(response, "speech JSON output").await?;
+        Ok(match payload {
+            SpeechJson::Tracks(tracks) => SpeechOutput::SeparatedTracks(tracks),
+            SpeechJson::Timed(timed) => SpeechOutput::TimedAudio(timed),
+            SpeechJson::Url(url) => SpeechOutput::Url(url),
+        })
+    } else {
+        let data = response.into_vec().await?;
+        Ok(SpeechOutput::Bytes { data, content_type })
+    }
+}
+
+pub(crate) async fn stream_speech_with_client(
+    ctx: &RequestContext<'_>,
+    request: &SpeechRequest,
+) -> Result<SpeechEventStream, OpenRouterError> {
+    let mut request = request.clone();
+    request.stream_format = Some(SpeechStreamFormat::Sse);
+    let response = send_speech_with_legacy_fallback(ctx, &request).await?;
+    let is_sse = response
+        .headers()
+        .get(http::header::CONTENT_TYPE)
+        .and_then(|value| value.to_str().ok())
+        .and_then(|value| value.split(';').next())
+        .is_some_and(|value| value.trim().eq_ignore_ascii_case("text/event-stream"));
+    if !is_sse {
+        return Err(OpenRouterError::ConfigError(
+            "speech stream expected a text/event-stream response".to_string(),
+        ));
+    }
+
+    let audio_media_type = response
+        .headers()
+        .get("x-audio-media-type")
+        .and_then(|value| value.to_str().ok())
+        .map(str::to_owned);
+    let events = parse_sse_frames(response_lines(response))
+        .map(|frame| {
+            let frame = frame?;
+            Ok(SpeechStreamEvent {
+                event: frame.event,
+                data: serde_json::from_str(&frame.data)?,
+            })
+        })
+        .boxed();
+    Ok(SpeechEventStream {
+        audio_media_type,
+        events,
+    })
+}
+
+async fn send_speech_with_legacy_fallback(
+    ctx: &RequestContext<'_>,
+    request: &SpeechRequest,
+) -> Result<crate::transport::Response, OpenRouterError> {
     let RequestContext {
         http_client,
         base_url,
@@ -522,14 +761,21 @@ pub(crate) async fn create_speech_with_client(
     .await?;
 
     if official_response.status().is_success() {
-        return Ok(official_response.into_vec().await?);
+        return Ok(official_response);
     }
 
     let official_error = transport_response::error_from_response(official_response).await;
 
     // Keep a narrow legacy fallback while upstream finishes the `/tts` -> `/audio/speech`
     // transition without masking request-level failures from the official route.
-    if should_retry_legacy_tts(&official_error) {
+    if request.stream_format != Some(SpeechStreamFormat::Sse)
+        && request.separate_tracks != Some(true)
+        && request
+            .timestamp_granularities
+            .as_ref()
+            .is_none_or(Vec::is_empty)
+        && should_retry_legacy_tts(&official_error)
+    {
         let legacy_response = send_speech_request(
             http_client,
             base_url,
@@ -541,7 +787,7 @@ pub(crate) async fn create_speech_with_client(
         .await?;
 
         if legacy_response.status().is_success() {
-            return Ok(legacy_response.into_vec().await?);
+            return Ok(legacy_response);
         }
 
         return Err(transport_response::error_from_response(legacy_response).await);
@@ -676,4 +922,34 @@ impl TranscriptionInputAudioBuilder {
         }
         Ok(())
     }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct SpeechGenerationUsage {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cost: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub input_characters: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub is_byok: Option<bool>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct SpeechGenerationJobResponse {
+    pub id: String,
+    pub polling_url: String,
+    pub status: String,
+    pub generation_id: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub media_type: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub url: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub expires_at: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub usage: Option<SpeechGenerationUsage>,
 }

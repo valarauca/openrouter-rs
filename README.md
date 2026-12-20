@@ -25,7 +25,7 @@ Type-safe, async Rust SDK for the OpenRouter API.
 
 ```toml
 [dependencies]
-openrouter-rs = "0.26.0"
+openrouter-rs = "0.28.0"
 tokio = { version = "1", features = ["full"] }
 ```
 
@@ -96,7 +96,7 @@ These commands run from a checkout of this repository with `OPENROUTER_API_KEY` 
 | Execute typed tools against fixed demo fixtures in a bounded agent loop | `cargo run --example typed_tool_agent` | [Typed tool agent](examples/typed_tool_agent.rs) |
 | Inspect credits and manage API keys | `cargo run --example get_credits` | [CLI usage recipes](docs/operations/cli-automation-workflows.md) and [key management](examples/domain_management_api_keys.rs) |
 
-Management-governed endpoints require `OPENROUTER_MANAGEMENT_KEY`; chat and credit balance requests use `OPENROUTER_API_KEY`. Agent credit purchases require an organization management key with billing permissions. Purchases default to MPP. On x402-enabled accounts, set `CreateCreditPurchaseRequest::builder().protocol("x402")`, save the purchase URL from the 402 response, and retry with the same body, idempotency key and a signed x402 credential. For a minimal HTTP server, see the [Axum chat gateway](examples/axum_chat_gateway.rs).
+Management-governed endpoints require `OPENROUTER_MANAGEMENT_KEY`; chat and credit balance requests use `OPENROUTER_API_KEY`. Agent credit purchases require an organization management key with billing permissions. Send an unpaid MPP quote with `CreateCreditPurchaseRequest::new("10.00")` and an `Idempotency-Key`, handle the `402` challenge from `WWW-Authenticate`, and retry with the same body, idempotency key, and signed `Payment ...` credential (`create_credit_purchase` also retains optional `protocol` / x402 compatibility fields). For a minimal HTTP server, see the [Axum chat gateway](examples/axum_chat_gateway.rs).
 
 ## Why `openrouter-rs`
 
@@ -118,7 +118,7 @@ Legacy text completions are opt-in:
 
 ```toml
 [dependencies]
-openrouter-rs = { version = "0.26.0", features = ["legacy-completions"] }
+openrouter-rs = { version = "0.28.0", features = ["legacy-completions"] }
 ```
 
 ### HTTP backends and WASI
@@ -134,7 +134,7 @@ For a WASI component, disable the default reqwest backend and enable `wasip3`:
 
 ```toml
 [dependencies]
-openrouter-rs = { version = "0.26.0", default-features = false, features = ["wasip3"] }
+openrouter-rs = { version = "0.28.0", default-features = false, features = ["wasip3"] }
 ```
 
 The client API is the same on both backends, including streaming. When both features are on a WASI target, the default client uses `wasi:http`. The embedding host controls TLS, networking, redirects and timeouts; configure those policies in the host rather than assuming reqwest settings apply.
@@ -173,22 +173,28 @@ The canonical public surface is domain-oriented, and each endpoint family has ex
 | `chat()` | `create`, `stream`, `stream_unified` | `/chat/completions` | API key |
 | `responses()` | `create`, `stream`, `stream_unified` | `/responses` | API key |
 | `messages()` | `create`, `stream`, `stream_unified` | `/messages` | API key |
-| `rerank()` | `create` | `/rerank` | API key |
-| `audio().speech()` | `create`, `list_models`, `get_model` | `/audio/speech` (legacy `/tts` fallback), `/audio/speech/models*` | Generation requires an API key. The catalog is public. |
-| `audio().transcriptions()` | `create` | `/audio/transcriptions` | API key |
-| `images()` | `create`, `stream`, `list_models`, `list_model_endpoints` | `/images*` | API key |
+| `rerank()` | `create`, `list_models` | `/rerank`, `/rerank/models` | Reranking requires an API key. The catalog also works without one. |
+| `audio().speech()` | `create_job`, `poll_job`, `get_job`, `create`, `create_with_delivery`, `create_stream`, `list_models`, `get_model` | `/audio/speech` (legacy `/tts` fallback), `/audio/speech/jobs*`, `/audio/speech/models*` | Generation requires an API key. The catalog is public. |
+| `audio().transcriptions()` | `create`, `list_models`, `get_model` | `/audio/transcriptions*` | Transcribing requires an API key. The catalog is public. |
+| `images()` | `create_job`, `poll_job`, `get_job`, `create`, `stream`, `list_models`, `list_model_endpoints` | `/images*` | API key |
 | `videos()` | `create`, `list_models`, `get_generation`, `get_content` | `/videos*` | API key |
-| `files()` | `list`, `upload`, `get_metadata`, `download_content`, `delete` | `/files*` | API key |
+| `files()` | `usage`, `list`, `upload`, `get_metadata`, `download_content`, `delete` | `/files*` | API key |
 | `files()` | `list_container_files`, `get_container_file`, `download_container_file`, `promote_container_file` | `/containers/*/files*` | API key |
 | `models()` | `list`, `list_filtered`, `list_by_category`, `list_by_parameters`, `get`, `list_endpoints`, `list_providers`, `list_user_models`, `list_for_user_with_params`, `get_model_count`, `get_rankings_daily`, `get_rankings_daily_filtered`, `get_app_rankings`, `get_session_cost`, `get_task_classifications`, `get_benchmarks`, `list_zdr_endpoints`, `create_embedding`, `list_embedding_models` | `/model*`, `/models*`, `/providers`, `/datasets/*`, `/classifications/task`, `/benchmarks`, `/endpoints/zdr`, `/embeddings*` | API key |
 | `management()` | `create_api_key`, `create_api_key_in_workspace`, `create_api_key_with_options`, `list_api_keys`, `list_api_keys_in_workspace`, `list_presets`, `get_preset`, `delete_preset`, `restore_preset`, `list_preset_versions`, `get_preset_version`, `create_chat_completion_preset`, `create_response_preset`, `create_message_preset`, `get_analytics_meta`, `query_analytics`, `list_byok_keys`, `create_byok_key`, `get_byok_key`, `update_byok_key`, `delete_byok_key`, `list_observability_destinations`, `create_observability_destination`, `get_observability_destination`, `update_observability_destination`, `delete_observability_destination`, `create_auth_code`, `create_api_key_from_auth_code`, `list_guardrails`, `list_guardrails_in_workspace`, `create_guardrail`, `list_account_guardrail_policies`, `create_account_guardrail_policy`, `update_account_guardrail_policy`, `delete_account_guardrail_policy`, `list_budget_policies`, `create_budget_policy`, `get_budget_policy`, `update_budget_policy`, `delete_budget_policy`, `list_model_availability_policies`, `create_model_availability_policy`, `get_model_availability_policy`, `update_model_availability_policy`, `delete_model_availability_policy`, `list_moderation_policies`, `create_moderation_policy`, `get_moderation_policy`, `update_moderation_policy`, `delete_moderation_policy`, `get_api_key_policy_assignment`, `change_api_key_policy_assignment`, `get_member_policy_assignment`, `change_member_policy_assignment`, `create_credit_purchase`, `get_credit_purchase`, `list_organization_members`, `get_organization_settings`, `update_organization_settings`, `list_external_users`, `create_external_user`, `get_external_user`, `update_external_user`, `delete_external_user`, `list_private_providers`, `create_private_provider`, `get_private_provider`, `update_private_provider`, `delete_private_provider`, `list_workspaces`, `create_workspace`, `get_workspace`, `update_workspace`, `delete_workspace`, `list_workspace_budgets`, `get_workspace_budget`, `upsert_workspace_budget`, `delete_workspace_budget`, `list_workspace_members`, `add_workspace_members`, `remove_workspace_members`, `get_activity`, `get_activity_with_params`, `get_credits`, `create_coinbase_charge`, `get_credit_purchase_guide`, `create_credit_purchase`, `get_credit_purchase`, `get_generation`, `get_generation_content`, `submit_generation_feedback` | `/keys*`, `/presets*`, `/analytics*`, `/byok*`, `/observability/destinations*`, `/auth/keys*`, `/guardrails*`, `/guardrails/policies*`, `/organization/*`, `/external-users*`, `/private-providers*`, `/workspaces*`, `/activity`, `/credits*`, `/generation*`, `/key` | Organization management key for governance and credit purchases. Credit balance and session endpoints use an API key. Purchase guides are public. |
 | `tools()` | `list`, `get` | `/tools*` | API key |
-| `batches()` | `list`, `create`, `get`, `delete` | `/batches*` | API key |
+| `batches()` | `list`, `create`, `get`, `get_results`, `cancel`, `delete` | `/batches*` | API key |
 | `vault()` | `list`, `list_for_intern`, `list_connections_for_intern`, `store`, `store_for_intern`, `delete`, `delete_for_intern`, `copy_to_intern` | `/vault*` | API key |
-| `decisions()` | `create`, `create_system_one` | `/api/alpha/decisions`, `/systemone` | API key |
+| `decisions()` | `create_v1`, `create`, `create_system_one` | `/decisions`, `/api/alpha/decisions`, `/systemone` | API key |
+| `management()` | `list_provider_routing_configs`, `get_provider_routing_config`, `update_provider_routing_config`, `delete_provider_routing_config` | `/routing/provider-configs*` | Management key, enterprise private beta |
 | `management()` | `get_oauth_jwks`, `exchange_oauth_token` | `/oauth/jwks`, `/oauth/token` | Public signing keys; token exchange authenticates with the workload JWT |
 | `management()` | `list_scim_groups`, `list_scim_group_mappings`, `create_scim_group_mapping`, `get_scim_group_mapping`, `update_scim_group_mapping`, `delete_scim_group_mapping`, `create_scim_sync_job`, `get_scim_sync_job` | `/scim/groups`, `/scim/group-mappings*`, `/scim/sync-jobs*` | Management key |
+| `management()` | `list_capacity_policies`, `get_capacity_policy`, `create_capacity_policy`, `update_capacity_policy`, `delete_capacity_policy` | `/guardrails/policies/capacity*` | Management key |
+| `management()` | `list_scim_group_policy_assignments`, `get_scim_group_policy_assignment`, `update_scim_group_policy_assignment`, `list_scim_group_policy_opt_outs`, `delete_scim_group_policy_opt_out` | `/guardrails/policies/assignments/scim-groups*` | Management key and enterprise private beta access |
+| `management()` | `list_scim_organization_role_mappings`, `create_scim_organization_role_mapping`, `delete_scim_organization_role_mapping` | `/scim/organization-role-mappings*` | Management key |
 | `legacy()` | `completions().create` | `/completions` | `legacy-completions` feature + API key |
+
+Use `SpeechClient::create_with_delivery` to read signed URLs, buffered audio with timestamps, or separated tracks. Use `SpeechClient::create_stream` for incremental SSE events. Key tags can be attached with `CreateApiKeyRequest::builder().tags(...)`, replaced or cleared with `UpdateApiKeyRequest::builder().tags(...)`, and filtered using `ListApiKeysParams::builder().tag("team:billing")`. External key creation uses `ExternalApiKeyIdentity::new(user)`. See the [upgrade notes](MIGRATION.md#026x-to-0270).
 
 Vault reads follow the same domain-client style:
 
@@ -294,7 +300,7 @@ The repo includes runnable examples for the highest-value workflows:
 | [`examples/create_embedding.rs`](examples/create_embedding.rs) | `models().create_embedding(...)` |
 | [`examples/domain_batches.rs`](examples/domain_batches.rs) | `batches().create(...)` |
 | [`examples/domain_vault.rs`](examples/domain_vault.rs) | `vault().list_connections_for_intern(...)` |
-| [`examples/domain_decisions.rs`](examples/domain_decisions.rs) | `decisions().create(...)` |
+| [`examples/domain_decisions.rs`](examples/domain_decisions.rs) | `decisions().create_v1(...)` |
 | [`examples/domain_management_api_keys.rs`](examples/domain_management_api_keys.rs) | API-key management via `management()` |
 | [`examples/list_byok_keys.rs`](examples/list_byok_keys.rs) | `management().list_byok_keys(...)` |
 | [`examples/list_observability_destinations.rs`](examples/list_observability_destinations.rs) | `management().list_observability_destinations(...)` |
@@ -475,7 +481,28 @@ Start with [`docs/README.md`](docs/README.md) for grouped navigation across root
 
 ### Unreleased
 
-### Version 0.26.0 *(Latest)*
+### Version 0.28.0 *(Latest)*
+
+- Submit speech and image jobs with `create_job` and use `poll_job(&job)` to follow the regional polling URL.
+- Check storage usage with `files().usage(...)` and use `decisions().create_v1(...)` for stable Decisions.
+- Manage workspace provider routing with conditional updates and deletes in the enterprise private beta.
+- Select OAuth workspaces by resource URL, name guardrail filters, configure video quality and fallbacks, and inspect per-request costs. See the [0.28.0 migration guide](MIGRATION.md#027x-to-0280).
+
+### Version 0.27.0
+
+- Added 17 OpenAPI operations for batch cancellation, transcription and rerank catalogs, capacity policies, SCIM policy assignments, and SCIM organization role mappings.
+- Added API key tags and analytics grouping, speech timings, track separation and SSE, Messages MCP configuration, TEE routing, and updated image, video, and model metadata.
+- Requires `serde_json` 1.0.157 or later for RUSTSEC-2026-0649 and RUSTSEC-2026-0650.
+- **Breaking change** — Remove uses of `ExternalApiKeyIdentity::api_key` and use `ExternalApiKeyIdentity::new(user)`. See the [0.27.0 migration guide](MIGRATION.md#026x-to-0270).
+
+### Version 0.26.1
+
+- Added `client.batches().get_results(...)` (`BatchResultsParams`, `BatchResultsPageResponse`) for cursor-paginated batch results (`GET /batches/{id}/results`).
+- Added `is_exclusive` on BYOK credentials, `allow_provisional_providers` and `allow_safety_retention_openai` on guardrails and model-availability policies, and `creator_user_id` filtering on `GET /keys`.
+- Added `SpeechResponseFormat::Wav`, `SpeechOutputDelivery` (`stream` / `url`), and `client.audio().speech().create_with_delivery(...)` for signed-URL or raw-byte speech delivery, plus `ResponsesRequest::context_management` (`ResponsesContextManagement`).
+- Accepted the 2026-12-01 OpenAPI snapshot (`166 / 177` documented endpoints implemented) and aligned credit purchase docs with the canonical MPP flow while retaining optional x402 fields non-breakingly.
+
+### Version 0.26.0
 
 - Credit purchases support MPP and x402 challenges, signed retries and recovery. Use an organization management key and reuse the original idempotency key for retries.
 - Key updates preserve spending limits when the limit is omitted. Streaming stops at the terminal marker and preserves reasoning and tool-call deltas.

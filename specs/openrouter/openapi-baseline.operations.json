@@ -1,5 +1,5 @@
 {
-  "captured_at": "2026-11-23T15:54:05+00:00",
+  "captured_at": "2026-12-15T02:54:29+00:00",
   "info": {
     "contact": {
       "email": "support@openrouter.ai",
@@ -14,11 +14,11 @@
     "title": "OpenRouter API",
     "version": "1.0.0"
   },
-  "operation_count": 176,
+  "operation_count": 204,
   "operations": [
     {
       "deprecated": false,
-      "fingerprint": "17342cd8f265408a",
+      "fingerprint": "0a328eb8dd04e2fa",
       "id": "DELETE /batches/{path_param_0}",
       "method": "DELETE",
       "operation_id": "deleteBatch",
@@ -74,11 +74,33 @@
     },
     {
       "deprecated": false,
+      "fingerprint": "c459c77c748c3506",
+      "id": "DELETE /guardrails/policies/assignments/scim-groups/{path_param_0}/opt-outs",
+      "method": "DELETE",
+      "operation_id": "deleteScimGroupPolicyOptOut",
+      "path": "/guardrails/policies/assignments/scim-groups/{path_param_0}/opt-outs",
+      "tags": [
+        "Guardrail Policies"
+      ]
+    },
+    {
+      "deprecated": false,
       "fingerprint": "7f41b0eb51b10c20",
       "id": "DELETE /guardrails/policies/budget/{path_param_0}",
       "method": "DELETE",
       "operation_id": "deleteBudgetPolicy",
       "path": "/guardrails/policies/budget/{path_param_0}",
+      "tags": [
+        "Guardrail Policies"
+      ]
+    },
+    {
+      "deprecated": false,
+      "fingerprint": "11688eca0aa60624",
+      "id": "DELETE /guardrails/policies/capacity/{path_param_0}",
+      "method": "DELETE",
+      "operation_id": "deleteCapacityPolicy",
+      "path": "/guardrails/policies/capacity/{path_param_0}",
       "tags": [
         "Guardrail Policies"
       ]
@@ -107,7 +129,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "761563c3e1a320ba",
+      "fingerprint": "2921c7eef551ae3d",
       "id": "DELETE /guardrails/{path_param_0}",
       "method": "DELETE",
       "operation_id": "deleteGuardrail",
@@ -118,7 +140,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "397e55cfc18b840b",
+      "fingerprint": "38baca106ec7527e",
       "id": "DELETE /keys/{path_param_0}",
       "method": "DELETE",
       "operation_id": "deleteKeys",
@@ -173,11 +195,33 @@
     },
     {
       "deprecated": false,
+      "fingerprint": "b604143902c10612",
+      "id": "DELETE /routing/provider-configs/{path_param_0}",
+      "method": "DELETE",
+      "operation_id": "deleteProviderRoutingConfig",
+      "path": "/routing/provider-configs/{path_param_0}",
+      "tags": [
+        "Provider Routing"
+      ]
+    },
+    {
+      "deprecated": false,
       "fingerprint": "59dec557fddd3500",
       "id": "DELETE /scim/group-mappings/{path_param_0}",
       "method": "DELETE",
       "operation_id": "deleteScimGroupMapping",
       "path": "/scim/group-mappings/{path_param_0}",
+      "tags": [
+        "SCIM"
+      ]
+    },
+    {
+      "deprecated": false,
+      "fingerprint": "8a4a79ecac36b57c",
+      "id": "DELETE /scim/organization-role-mappings/{path_param_0}",
+      "method": "DELETE",
+      "operation_id": "deleteScimOrganizationRoleMapping",
+      "path": "/scim/organization-role-mappings/{path_param_0}",
       "tags": [
         "SCIM"
       ]
@@ -250,7 +294,18 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "b758e75c2d7c06d2",
+      "fingerprint": "fd2d077f0f91ce25",
+      "id": "GET /audio/speech/jobs/{path_param_0}",
+      "method": "GET",
+      "operation_id": "listAudioSpeechJobs",
+      "path": "/audio/speech/jobs/{path_param_0}",
+      "tags": [
+        "TTS"
+      ]
+    },
+    {
+      "deprecated": false,
+      "fingerprint": "849ae827fe775771",
       "id": "GET /audio/speech/models",
       "method": "GET",
       "operation_id": "listSpeechModels",
@@ -261,7 +316,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "aeb05864d43fab11",
+      "fingerprint": "b3868cfd22d228a0",
       "id": "GET /audio/speech/models/{path_param_0}/{path_param_1}",
       "method": "GET",
       "operation_id": "getSpeechModel",
@@ -272,7 +327,29 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "5b43588823f50d56",
+      "fingerprint": "6ff097fbf5aebf53",
+      "id": "GET /audio/transcriptions/models",
+      "method": "GET",
+      "operation_id": "listTranscriptionModels",
+      "path": "/audio/transcriptions/models",
+      "tags": [
+        "STT"
+      ]
+    },
+    {
+      "deprecated": false,
+      "fingerprint": "dac76762977492fa",
+      "id": "GET /audio/transcriptions/models/{path_param_0}/{path_param_1}",
+      "method": "GET",
+      "operation_id": "getTranscriptionModel",
+      "path": "/audio/transcriptions/models/{path_param_0}/{path_param_1}",
+      "tags": [
+        "STT"
+      ]
+    },
+    {
+      "deprecated": false,
+      "fingerprint": "809b5e7e1e69bb93",
       "id": "GET /batches",
       "method": "GET",
       "operation_id": "listBatches",
@@ -283,11 +360,22 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "79c90c3e2087b1f7",
+      "fingerprint": "94648d4c6fc7a02f",
       "id": "GET /batches/{path_param_0}",
       "method": "GET",
       "operation_id": "getBatches",
       "path": "/batches/{path_param_0}",
+      "tags": [
+        "Batch"
+      ]
+    },
+    {
+      "deprecated": false,
+      "fingerprint": "ab157a6df31c0063",
+      "id": "GET /batches/{path_param_0}/results",
+      "method": "GET",
+      "operation_id": "getBatchResults",
+      "path": "/batches/{path_param_0}/results",
       "tags": [
         "Batch"
       ]
@@ -305,7 +393,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "28059447b4f4e646",
+      "fingerprint": "900a8919150a7324",
       "id": "GET /byok",
       "method": "GET",
       "operation_id": "listBYOKKeys",
@@ -316,7 +404,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "00ef9d759da672e3",
+      "fingerprint": "6ec6daa749492f85",
       "id": "GET /byok/{path_param_0}",
       "method": "GET",
       "operation_id": "getBYOKKey",
@@ -459,7 +547,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "04901b29a72b7ef3",
+      "fingerprint": "b4350d4335bcd7ae",
       "id": "GET /embeddings/models",
       "method": "GET",
       "operation_id": "listEmbeddingsModels",
@@ -470,7 +558,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "e058329e9ee53c19",
+      "fingerprint": "fc5f970072328244",
       "id": "GET /endpoints/zdr",
       "method": "GET",
       "operation_id": "listEndpointsZdr",
@@ -516,6 +604,17 @@
     },
     {
       "deprecated": false,
+      "fingerprint": "3545cd2c88c5b511",
+      "id": "GET /files/usage",
+      "method": "GET",
+      "operation_id": "getFilesUsage",
+      "path": "/files/usage",
+      "tags": [
+        "Files"
+      ]
+    },
+    {
+      "deprecated": false,
       "fingerprint": "06f3483a0d341944",
       "id": "GET /files/{path_param_0}",
       "method": "GET",
@@ -538,7 +637,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "5adaa631f74dbd0b",
+      "fingerprint": "6927ea2288ea9ee5",
       "id": "GET /generation",
       "method": "GET",
       "operation_id": "getGeneration",
@@ -560,7 +659,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "bd77020618ffbc66",
+      "fingerprint": "c26a9d4549f03d5b",
       "id": "GET /guardrails",
       "method": "GET",
       "operation_id": "listGuardrails",
@@ -593,7 +692,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "edde292b16933a8e",
+      "fingerprint": "edf3e769a38b8853",
       "id": "GET /guardrails/policies/account",
       "method": "GET",
       "operation_id": "listAccountPolicies",
@@ -626,6 +725,39 @@
     },
     {
       "deprecated": false,
+      "fingerprint": "841c5ef62c25ca14",
+      "id": "GET /guardrails/policies/assignments/scim-groups",
+      "method": "GET",
+      "operation_id": "listScimGroupPolicyAssignments",
+      "path": "/guardrails/policies/assignments/scim-groups",
+      "tags": [
+        "Guardrail Policies"
+      ]
+    },
+    {
+      "deprecated": false,
+      "fingerprint": "b2eef13a67d6f014",
+      "id": "GET /guardrails/policies/assignments/scim-groups/{path_param_0}",
+      "method": "GET",
+      "operation_id": "getScimGroupPolicyAssignment",
+      "path": "/guardrails/policies/assignments/scim-groups/{path_param_0}",
+      "tags": [
+        "Guardrail Policies"
+      ]
+    },
+    {
+      "deprecated": false,
+      "fingerprint": "a6895187f04d97ab",
+      "id": "GET /guardrails/policies/assignments/scim-groups/{path_param_0}/opt-outs",
+      "method": "GET",
+      "operation_id": "listScimGroupPolicyOptOuts",
+      "path": "/guardrails/policies/assignments/scim-groups/{path_param_0}/opt-outs",
+      "tags": [
+        "Guardrail Policies"
+      ]
+    },
+    {
+      "deprecated": false,
       "fingerprint": "441915e5ad036112",
       "id": "GET /guardrails/policies/budget",
       "method": "GET",
@@ -648,7 +780,29 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "f8335d5220872ea5",
+      "fingerprint": "7b720b5ed04f6e10",
+      "id": "GET /guardrails/policies/capacity",
+      "method": "GET",
+      "operation_id": "listCapacityPolicies",
+      "path": "/guardrails/policies/capacity",
+      "tags": [
+        "Guardrail Policies"
+      ]
+    },
+    {
+      "deprecated": false,
+      "fingerprint": "5857e494a1843774",
+      "id": "GET /guardrails/policies/capacity/{path_param_0}",
+      "method": "GET",
+      "operation_id": "getCapacityPolicy",
+      "path": "/guardrails/policies/capacity/{path_param_0}",
+      "tags": [
+        "Guardrail Policies"
+      ]
+    },
+    {
+      "deprecated": false,
+      "fingerprint": "59ef153cdf22fd53",
       "id": "GET /guardrails/policies/model-availability",
       "method": "GET",
       "operation_id": "listModelAvailabilityPolicies",
@@ -659,7 +813,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "0df5021a4f51c508",
+      "fingerprint": "16cd37690b26fa0f",
       "id": "GET /guardrails/policies/model-availability/{path_param_0}",
       "method": "GET",
       "operation_id": "getModelAvailabilityPolicy",
@@ -670,7 +824,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "1b6175b813724808",
+      "fingerprint": "8f18cfe800116895",
       "id": "GET /guardrails/policies/moderation",
       "method": "GET",
       "operation_id": "listModerationPolicies",
@@ -681,7 +835,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "d7371c34007be7c5",
+      "fingerprint": "81e7975ee4305961",
       "id": "GET /guardrails/policies/moderation/{path_param_0}",
       "method": "GET",
       "operation_id": "getModerationPolicy",
@@ -692,7 +846,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "eae10cab1cd7cf58",
+      "fingerprint": "ab80f814002cf0f1",
       "id": "GET /guardrails/{path_param_0}",
       "method": "GET",
       "operation_id": "getGuardrail",
@@ -725,7 +879,18 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "6bf731b02692b14e",
+      "fingerprint": "65c2d1fda98cad45",
+      "id": "GET /images/jobs/{path_param_0}",
+      "method": "GET",
+      "operation_id": "listImagesJobs",
+      "path": "/images/jobs/{path_param_0}",
+      "tags": [
+        "Images"
+      ]
+    },
+    {
+      "deprecated": false,
+      "fingerprint": "21b9761c82b4af63",
       "id": "GET /images/models",
       "method": "GET",
       "operation_id": "listImageModels",
@@ -736,7 +901,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "2946f226e80c3430",
+      "fingerprint": "7ee70a6912018068",
       "id": "GET /images/models/{path_param_0}/{path_param_1}/endpoints",
       "method": "GET",
       "operation_id": "listImageModelEndpoints",
@@ -758,7 +923,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "e021291f85899751",
+      "fingerprint": "d08094f072edb545",
       "id": "GET /keys",
       "method": "GET",
       "operation_id": "list",
@@ -769,7 +934,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "5b2f6f02c6b6c670",
+      "fingerprint": "e3715a09f17fbe8b",
       "id": "GET /keys/{path_param_0}",
       "method": "GET",
       "operation_id": "getKey",
@@ -780,7 +945,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "ace2cec613d9db35",
+      "fingerprint": "238d5e3175e9e253",
       "id": "GET /model/{path_param_0}/{path_param_1}",
       "method": "GET",
       "operation_id": "getModel",
@@ -791,7 +956,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "5c8627d235b2da76",
+      "fingerprint": "0adc817049acc23a",
       "id": "GET /models",
       "method": "GET",
       "operation_id": "getModels",
@@ -802,7 +967,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "2d8082ffad0c8832",
+      "fingerprint": "34091a56b989a4d6",
       "id": "GET /models/count",
       "method": "GET",
       "operation_id": "listModelsCount",
@@ -813,7 +978,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "580472cc05261660",
+      "fingerprint": "38c8cf0b982d566e",
       "id": "GET /models/user",
       "method": "GET",
       "operation_id": "listModelsUser",
@@ -824,7 +989,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "b376717035a6cad6",
+      "fingerprint": "e5b9819c4f7262fb",
       "id": "GET /models/{path_param_0}/{path_param_1}/endpoints",
       "method": "GET",
       "operation_id": "listEndpoints",
@@ -868,7 +1033,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "c5bd56b5f09acb7c",
+      "fingerprint": "ce015804336439ca",
       "id": "GET /organization/members",
       "method": "GET",
       "operation_id": "listOrganizationMembers",
@@ -989,6 +1154,39 @@
     },
     {
       "deprecated": false,
+      "fingerprint": "f5e861a26a129c7d",
+      "id": "GET /rerank/models",
+      "method": "GET",
+      "operation_id": "listRerankModels",
+      "path": "/rerank/models",
+      "tags": [
+        "Rerank"
+      ]
+    },
+    {
+      "deprecated": false,
+      "fingerprint": "a7694c80f18782f1",
+      "id": "GET /routing/provider-configs",
+      "method": "GET",
+      "operation_id": "listProviderRoutingConfigs",
+      "path": "/routing/provider-configs",
+      "tags": [
+        "Provider Routing"
+      ]
+    },
+    {
+      "deprecated": false,
+      "fingerprint": "e80519d2f704043b",
+      "id": "GET /routing/provider-configs/{path_param_0}",
+      "method": "GET",
+      "operation_id": "getProviderRoutingConfig",
+      "path": "/routing/provider-configs/{path_param_0}",
+      "tags": [
+        "Provider Routing"
+      ]
+    },
+    {
+      "deprecated": false,
       "fingerprint": "932e8b9807ccb4d9",
       "id": "GET /scim/group-mappings",
       "method": "GET",
@@ -1016,6 +1214,17 @@
       "method": "GET",
       "operation_id": "listScimGroups",
       "path": "/scim/groups",
+      "tags": [
+        "SCIM"
+      ]
+    },
+    {
+      "deprecated": false,
+      "fingerprint": "237e0ce5a1a537e2",
+      "id": "GET /scim/organization-role-mappings",
+      "method": "GET",
+      "operation_id": "listScimOrganizationRoleMappings",
+      "path": "/scim/organization-role-mappings",
       "tags": [
         "SCIM"
       ]
@@ -1099,7 +1308,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "fe2fa8f4ab7f22e7",
+      "fingerprint": "a0dbeb81c451220d",
       "id": "GET /videos/models",
       "method": "GET",
       "operation_id": "listVideosModels",
@@ -1121,7 +1330,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "f104c509dc6a2705",
+      "fingerprint": "678f4482b6d2ecbb",
       "id": "GET /videos/{path_param_0}/content",
       "method": "GET",
       "operation_id": "listVideosContent",
@@ -1187,7 +1396,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "b9a33e172934d0bc",
+      "fingerprint": "add324d7f1614c38",
       "id": "PATCH /byok/{path_param_0}",
       "method": "PATCH",
       "operation_id": "updateBYOKKey",
@@ -1210,7 +1419,18 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "23b1479cf7200eb3",
+      "fingerprint": "099e3bf29117f69b",
+      "id": "PATCH /guardrails/policies/assignments/scim-groups/{path_param_0}",
+      "method": "PATCH",
+      "operation_id": "updateScimGroupPolicyAssignment",
+      "path": "/guardrails/policies/assignments/scim-groups/{path_param_0}",
+      "tags": [
+        "Guardrail Policies"
+      ]
+    },
+    {
+      "deprecated": false,
+      "fingerprint": "ae725e68d5685dc2",
       "id": "PATCH /guardrails/{path_param_0}",
       "method": "PATCH",
       "operation_id": "updateGuardrail",
@@ -1221,7 +1441,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "08e7b520c6f8e543",
+      "fingerprint": "4c24e8a31c7b94ca",
       "id": "PATCH /keys/{path_param_0}",
       "method": "PATCH",
       "operation_id": "updateKeys",
@@ -1276,6 +1496,17 @@
     },
     {
       "deprecated": false,
+      "fingerprint": "91bb22084027cfbe",
+      "id": "PATCH /routing/provider-configs/{path_param_0}",
+      "method": "PATCH",
+      "operation_id": "updateProviderRoutingConfig",
+      "path": "/routing/provider-configs/{path_param_0}",
+      "tags": [
+        "Provider Routing"
+      ]
+    },
+    {
+      "deprecated": false,
       "fingerprint": "45ef228b6f2178ea",
       "id": "PATCH /scim/group-mappings/{path_param_0}",
       "method": "PATCH",
@@ -1298,7 +1529,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "ee08114dcd3f0be5",
+      "fingerprint": "d29cd59fa7939982",
       "id": "POST /analytics/query",
       "method": "POST",
       "operation_id": "queryAnalytics",
@@ -1309,7 +1540,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "b7f32b96af5df4dd",
+      "fingerprint": "7d4dc259126eebdb",
       "id": "POST /api/alpha/decisions",
       "method": "POST",
       "operation_id": "createApiAlphaDecisions",
@@ -1320,7 +1551,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "99ce71b68f343132",
+      "fingerprint": "e0f552a22be4c149",
       "id": "POST /api/alpha/extractions",
       "method": "POST",
       "operation_id": "createApiAlphaExtractions",
@@ -1331,7 +1562,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "01b107e665a27a64",
+      "fingerprint": "db2f5abebc9a61b3",
       "id": "POST /audio/speech",
       "method": "POST",
       "operation_id": "createAudioSpeech",
@@ -1342,7 +1573,18 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "e81f406c78c4f73f",
+      "fingerprint": "25ba9eda3ad79ba9",
+      "id": "POST /audio/speech/jobs",
+      "method": "POST",
+      "operation_id": "createAudioSpeechJobs",
+      "path": "/audio/speech/jobs",
+      "tags": [
+        "TTS"
+      ]
+    },
+    {
+      "deprecated": false,
+      "fingerprint": "9d97fcfe18207f3c",
       "id": "POST /audio/transcriptions",
       "method": "POST",
       "operation_id": "createAudioTranscriptions",
@@ -1375,7 +1617,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "7a71854ee85ba5b1",
+      "fingerprint": "0c60ff9754ef7aab",
       "id": "POST /batches",
       "method": "POST",
       "operation_id": "createBatches",
@@ -1386,7 +1628,18 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "6ce3fd3b2c59af5f",
+      "fingerprint": "5b5c9f6b0734b65a",
+      "id": "POST /batches/{path_param_0}/cancel",
+      "method": "POST",
+      "operation_id": "cancelBatch",
+      "path": "/batches/{path_param_0}/cancel",
+      "tags": [
+        "Batch"
+      ]
+    },
+    {
+      "deprecated": false,
+      "fingerprint": "2a065c954a47277d",
       "id": "POST /byok",
       "method": "POST",
       "operation_id": "createBYOKKey",
@@ -1397,7 +1650,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "09c16c6ca509b89b",
+      "fingerprint": "ca4dfd32df1bce59",
       "id": "POST /chat/completions",
       "method": "POST",
       "operation_id": "sendChatCompletionRequest",
@@ -1430,7 +1683,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "000484c2b14ba5bd",
+      "fingerprint": "8abe7ec40e851e66",
       "id": "POST /credits/purchases",
       "method": "POST",
       "operation_id": "createCreditsPurchases",
@@ -1441,7 +1694,18 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "a073606459ba7faf",
+      "fingerprint": "052f46da6bc14489",
+      "id": "POST /decisions",
+      "method": "POST",
+      "operation_id": "createDecisions",
+      "path": "/decisions",
+      "tags": [
+        "Decisions"
+      ]
+    },
+    {
+      "deprecated": false,
+      "fingerprint": "600117f4ad9ce627",
       "id": "POST /embeddings",
       "method": "POST",
       "operation_id": "createEmbeddings",
@@ -1486,7 +1750,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "a146bcccc1929dd2",
+      "fingerprint": "618854949e45c8b6",
       "id": "POST /guardrails",
       "method": "POST",
       "operation_id": "createGuardrail",
@@ -1497,7 +1761,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "5686210b592f43d6",
+      "fingerprint": "5ea1638cb584030e",
       "id": "POST /guardrails/policies/account",
       "method": "POST",
       "operation_id": "createAccountPolicy",
@@ -1508,7 +1772,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "375f4bb91c18199f",
+      "fingerprint": "3875c30ad7b3102d",
       "id": "POST /guardrails/policies/budget",
       "method": "POST",
       "operation_id": "createBudgetPolicy",
@@ -1519,7 +1783,18 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "908b3e1e050b5dce",
+      "fingerprint": "bbbfa5c2b0d4c1fd",
+      "id": "POST /guardrails/policies/capacity",
+      "method": "POST",
+      "operation_id": "createCapacityPolicy",
+      "path": "/guardrails/policies/capacity",
+      "tags": [
+        "Guardrail Policies"
+      ]
+    },
+    {
+      "deprecated": false,
+      "fingerprint": "7e1e76d80483d8d4",
       "id": "POST /guardrails/policies/model-availability",
       "method": "POST",
       "operation_id": "createModelAvailabilityPolicy",
@@ -1530,7 +1805,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "e151a3c3295271df",
+      "fingerprint": "39ec4b44a7cd702b",
       "id": "POST /guardrails/policies/moderation",
       "method": "POST",
       "operation_id": "createModerationPolicy",
@@ -1585,7 +1860,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "5e8644ee67c4bc71",
+      "fingerprint": "10dacb4e4af193b5",
       "id": "POST /images",
       "method": "POST",
       "operation_id": "createImages",
@@ -1596,7 +1871,18 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "813d9db51d951a48",
+      "fingerprint": "d357ddf091248480",
+      "id": "POST /images/jobs",
+      "method": "POST",
+      "operation_id": "createImagesJobs",
+      "path": "/images/jobs",
+      "tags": [
+        "Images"
+      ]
+    },
+    {
+      "deprecated": false,
+      "fingerprint": "8791b79ae4e92d9b",
       "id": "POST /keys",
       "method": "POST",
       "operation_id": "createKeys",
@@ -1607,7 +1893,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "de0005925d49e78f",
+      "fingerprint": "551974db0e29255f",
       "id": "POST /messages",
       "method": "POST",
       "operation_id": "createMessages",
@@ -1618,7 +1904,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "49ffa44ee3de0e3f",
+      "fingerprint": "38f836928929f772",
       "id": "POST /oauth/token",
       "method": "POST",
       "operation_id": "createOauthToken",
@@ -1640,7 +1926,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "1f154b7925a5559d",
+      "fingerprint": "01427fa2401c2ff8",
       "id": "POST /presets/{path_param_0}/chat/completions",
       "method": "POST",
       "operation_id": "createPresetsChatCompletions",
@@ -1651,7 +1937,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "80b6fe6ebccb156c",
+      "fingerprint": "cbee23d13709fb0e",
       "id": "POST /presets/{path_param_0}/messages",
       "method": "POST",
       "operation_id": "createPresetsMessages",
@@ -1662,7 +1948,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "a6ac263a35e2c4b0",
+      "fingerprint": "59a643f504a74e03",
       "id": "POST /presets/{path_param_0}/responses",
       "method": "POST",
       "operation_id": "createPresetsResponses",
@@ -1750,7 +2036,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "a35e3f4892976d6d",
+      "fingerprint": "968bc4aa2ee6216e",
       "id": "POST /rerank",
       "method": "POST",
       "operation_id": "createRerank",
@@ -1761,7 +2047,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "24455504946a5f2b",
+      "fingerprint": "3debe4068516aa04",
       "id": "POST /responses",
       "method": "POST",
       "operation_id": "createResponses",
@@ -1784,6 +2070,17 @@
     },
     {
       "deprecated": false,
+      "fingerprint": "46743e46f24ef601",
+      "id": "POST /scim/organization-role-mappings",
+      "method": "POST",
+      "operation_id": "createScimOrganizationRoleMapping",
+      "path": "/scim/organization-role-mappings",
+      "tags": [
+        "SCIM"
+      ]
+    },
+    {
+      "deprecated": false,
       "fingerprint": "debd159981b3187f",
       "id": "POST /scim/sync-jobs",
       "method": "POST",
@@ -1795,7 +2092,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "2d05affa307446c7",
+      "fingerprint": "22621f38ea49079f",
       "id": "POST /systemone",
       "method": "POST",
       "operation_id": "createSystemone",
@@ -1817,7 +2114,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "871b602babb13f4f",
+      "fingerprint": "93010be2a17ed8cf",
       "id": "POST /videos",
       "method": "POST",
       "operation_id": "createVideos",
@@ -1861,7 +2158,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "e11986251ca87269",
+      "fingerprint": "ecc1ae36e6f63a99",
       "id": "PUT /guardrails/policies/account/{path_param_0}",
       "method": "PUT",
       "operation_id": "updateAccountPolicy",
@@ -1905,7 +2202,18 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "da4fa2e306d23a63",
+      "fingerprint": "29dae3ae0c0198ed",
+      "id": "PUT /guardrails/policies/capacity/{path_param_0}",
+      "method": "PUT",
+      "operation_id": "updateCapacityPolicy",
+      "path": "/guardrails/policies/capacity/{path_param_0}",
+      "tags": [
+        "Guardrail Policies"
+      ]
+    },
+    {
+      "deprecated": false,
+      "fingerprint": "f688b0aa96efad38",
       "id": "PUT /guardrails/policies/model-availability/{path_param_0}",
       "method": "PUT",
       "operation_id": "updateModelAvailabilityPolicy",
@@ -1916,7 +2224,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "3bc077887a620e78",
+      "fingerprint": "361c6dbab3ab9499",
       "id": "PUT /guardrails/policies/moderation/{path_param_0}",
       "method": "PUT",
       "operation_id": "updateModerationPolicy",

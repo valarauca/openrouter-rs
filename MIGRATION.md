@@ -2,6 +2,16 @@
 
 This document keeps historical migration guides intact because the repo still smoke-tests older domain/naming transitions.
 
+## 0.27.x to 0.28.0
+
+- Use `client.decisions().create_v1(&request)` for the stable Decisions API. Existing `create` calls still target `/api/alpha/decisions`.
+- Existing OAuth workload exchanges can keep passing `federation_policy_id`. For workspace selection by resource, pass the full workspace URL to `.resource(...)` and omit the policy ID.
+
+## 0.26.x to 0.27.0
+
+- Create external-user API keys with `ExternalApiKeyIdentity::new(user)`. Remove any assignment to `ExternalApiKeyIdentity::api_key`. OpenRouter generates and returns the new key in the create response.
+- Use `audio().speech().create_with_delivery(...)` for buffered timings or separated tracks and `audio().speech().create_stream(...)` for SSE. Match `SpeechOutput::TimedAudio` for inline audio with timestamps and `SpeechOutput::SeparatedTracks` for split tracks. Signed URLs, including timed signed URLs, use `SpeechOutput::Url`, with timing fields available in `SpeechUrlResponse::extra`.
+
 ## 0.25.x to 0.26.0
 
 - `management().update_api_key(..., None)` now omits the limit. To remove an existing cap, use `UpdateApiKeyRequest::builder().clear_limit()` with `update_api_key_with_request`.

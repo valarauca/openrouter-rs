@@ -149,7 +149,8 @@ pub struct ImageGenerationRequest {
     pub user: Option<String>,
     #[builder(setter(into))]
     pub model: String,
-    #[builder(setter(into))]
+    #[builder(setter(into), default)]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub prompt: String,
     #[builder(setter(into, strip_option), default)]
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -220,7 +221,7 @@ impl ImageGenerationRequest {
         ImageGenerationRequestBuilder::default()
     }
 
-    fn stream(&self, stream: bool) -> Self {
+    pub(crate) fn stream(&self, stream: bool) -> Self {
         let mut req = self.clone();
         req.stream = Some(stream);
         req
@@ -304,6 +305,10 @@ pub struct ImageModelArchitecture {
 #[derive(Serialize, Deserialize, Debug, Clone)]
 #[non_exhaustive]
 pub struct ImageModel {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub output_modalities: Option<Vec<super::models::ModelModality>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub input_modalities: Option<Vec<super::models::ModelModality>>,
     pub id: String,
     pub name: String,
     pub description: String,
@@ -333,6 +338,12 @@ pub struct ImagePricingEntry {
 #[derive(Serialize, Deserialize, Debug, Clone)]
 #[non_exhaustive]
 pub struct ImageEndpoint {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub input_image_role: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub output_modalities: Option<Vec<super::models::ModelModality>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub input_modalities: Option<Vec<super::models::ModelModality>>,
     pub provider_name: String,
     pub provider_slug: String,
     pub provider_tag: Option<String>,
@@ -609,4 +620,22 @@ pub(crate) async fn list_image_model_endpoints_with_client(
     let req =
         transport_request::with_bearer_auth(transport_request::get(http_client, &url), api_key);
     transport_response::send_json(req, "image model endpoints").await
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct ImageGenerationJobResponse {
+    pub id: String,
+    pub polling_url: String,
+    pub status: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub generation_id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub urls: Option<Vec<String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub expires_at: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub usage: Option<ImageGenerationUsage>,
 }
